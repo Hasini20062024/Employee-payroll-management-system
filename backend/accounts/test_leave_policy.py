@@ -179,7 +179,8 @@ class BalanceTests(LeavePolicyTestCase):
 
 class ApplicationValidationTests(LeavePolicyTestCase):
     def test_invalid_and_excessive_requests_are_rejected(self):
-        future = timezone.localdate() + timedelta(days=20)
+        next_leave_year = leave_year_of(timezone.localdate()) + 1
+        future = leave_year_bounds(next_leave_year)[0] + timedelta(days=20)
         backwards = self.apply('Casual Leave', future, future - timedelta(days=1))
         self.assertEqual(backwards.status_code, 400)
         self.assertIn('End date cannot be before start date', str(backwards.data))
