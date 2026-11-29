@@ -1,18 +1,1 @@
-services:
-  - type: web
-    name: payrollpro
-    runtime: python
-    plan: free
-    buildCommand: "./build.sh"
-    startCommand: "gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:$PORT"
-    envVars:
-      - key: DATABASE_URL
-        sync: false
-      - key: DJANGO_SECRET_KEY
-        generateValue: true
-      - key: DJANGO_DEBUG
-        value: "False"
-      - key: PYTHON_VERSION
-        value: 3.12.0
-      - key: GEMINI_API_KEY
-        sync: false
+services: []
