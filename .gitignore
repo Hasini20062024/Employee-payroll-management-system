@@ -2,7 +2,13 @@ __pycache__/
 *.pyc
 venv/
 .venv/
-backend/.env
+# Environment-specific secrets; keep safe example templates trackable.
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
 backend/media/
 .DS_Store
 _backup_original/

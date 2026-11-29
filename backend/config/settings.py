@@ -48,7 +48,7 @@ def _env_list(name, default=''):
 DEBUG = _env_bool('DJANGO_DEBUG', False)
 
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', '')
-if not SECRET_KEY:
+if not SECRET_KEY.strip():
     if DEBUG:
         # Development-only fallback so a fresh checkout still starts. Never used when DEBUG is off.
         SECRET_KEY = 'dev-only-insecure-key-do-not-use-in-production'
@@ -56,14 +56,8 @@ if not SECRET_KEY:
         raise ImproperlyConfigured('Set the DJANGO_SECRET_KEY environment variable (see .env.example).')
 
 ALLOWED_HOSTS = _env_list('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1' if DEBUG else '')
-RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
-if RENDER_EXTERNAL_HOSTNAME and RENDER_EXTERNAL_HOSTNAME not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
-
-if not DEBUG:
-    for host in ('.onrender.com', 'localhost', '127.0.0.1'):
-        if host not in ALLOWED_HOSTS:
-            ALLOWED_HOSTS.append(host)
+if not DEBUG and not ALLOWED_HOSTS:
+    raise ImproperlyConfigured('Set DJANGO_ALLOWED_HOSTS to the production host name(s).')
 
 
 # --- Applications -----------------------------------------------------------
@@ -121,7 +115,13 @@ import dj_database_url
 
 DATABASE_URL = os.environ.get('DATABASE_URL')
 if DATABASE_URL:
-    use_ssl = _env_bool('DB_SSL_REQUIRE', 'neon.tech' in DATABASE_URL or not DEBUG)
+    # Remote database URLs default to TLS; a same-VM PostgreSQL URL can use
+    # loopback without TLS. DB_SSL_REQUIRE explicitly overrides this default.
+    from urllib.parse import urlparse
+
+    database_host = (urlparse(DATABASE_URL).hostname or '').lower()
+    local_database_hosts = {'localhost', '127.0.0.1', '::1'}
+    use_ssl = _env_bool('DB_SSL_REQUIRE', str(database_host not in local_database_hosts))
     DATABASES = {
         'default': dj_database_url.config(
             default=DATABASE_URL,
@@ -194,18 +194,6 @@ CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = _env_list('CSRF_TRUSTED_ORIGINS') or (_DEV_FRONTEND_ORIGINS if DEBUG else [])
 
-if RENDER_EXTERNAL_HOSTNAME:
-    origin = f'https://{RENDER_EXTERNAL_HOSTNAME}'
-    if origin not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(origin)
-    if origin not in CORS_ALLOWED_ORIGINS:
-        CORS_ALLOWED_ORIGINS.append(origin)
-
-if not DEBUG:
-    render_origin = 'https://*.onrender.com'
-    if render_origin not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(render_origin)
-
 CSRF_FAILURE_VIEW = 'accounts.auth_views.csrf_failure'
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
@@ -233,7 +221,6 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-STATIC_ROOT.mkdir(parents=True, exist_ok=True)
 WHITENOISE_ROOT = BASE_DIR.parent / 'frontend'
 WHITENOISE_INDEX_FILE = False
 
