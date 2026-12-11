@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Employee Payroll Management System (PayrollPro)
 
 PayrollPro is a web application for organizing employee information and payroll-related work in one place. Administrators manage company records and payroll workflows, while employees can access their own work and pay information.
@@ -225,3 +226,7 @@ These are ideas for future work, not claims about existing features:
 ## License
 
 No `LICENSE` file is currently included in the repository, so reuse and distribution terms have not been specified.
+=======
+# Employee-payroll-management-system
+PayrollPro is a web application for organizing employee information and payroll-related work in one place. Administrators manage company records and payroll workflows, while employees can access their own work and pay information.
+>>>>>>> 1332ae18458944e0c79be2b20f5de59e832f0be8
